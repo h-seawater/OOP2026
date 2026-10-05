@@ -9,8 +9,7 @@
 
 https://drive.google.com/open?id=1Axmj5sCgHwMKalN_4J5sSMNLaU7z30y2y-uXn6oQTjQ
 
-<details>
-<summary>1주차 - 1~4</summary>
+1주차 - 1~4
 	
 ### Homework1
 ```Java
@@ -123,10 +122,10 @@ public class Main {
 }
 ```
 <img width="1627" height="336" alt="image" src="https://github.com/user-attachments/assets/43dca2b3-666f-43b5-aff5-dbae41517753" />
-</details>
 
-<details>
-<summary>2주차 - 5~9</summary>
+
+
+2주차 - 5~9
 	
 ### Homework5
 ```Java
@@ -240,10 +239,9 @@ public class Main {
 ```
 <img width="1047" height="488" alt="image" src="https://github.com/user-attachments/assets/14f4bb6c-afcd-45c1-9872-1430dbb1e541" />
 
-</details>
 
-<details>
-<summary>3주차 - 9~11,13</summary>
+
+>3주차 - 9~11,13
 	
 ### Homework9
 ```Java
@@ -401,7 +399,81 @@ public class hello {
 
 ### Homework13
 ```Java
+import java.util.Scanner;
 
+public class Main {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        
+        while(scanner.hasNextLine()) {
+            String inputString = scanner.nextLine().trim();
+            
+            if (inputString.isEmpty()) continue;
+            if (inputString.equalsIgnoreCase("exit")) {
+                break;
+            }
+            
+            String[] arrOfStr = inputString.split(" "); 
+            
+            try {
+                double result = 0;
+                
+                if (arrOfStr.length == 3) {
+                    double num1 = Double.parseDouble(arrOfStr[0]);
+                    String op1 = arrOfStr[1];
+                    double num2 = Double.parseDouble(arrOfStr[2]);
+                    
+                    result = calculate(num1, op1, num2);
+                    System.out.println("결과: " + result);
+                } 
+                else if (arrOfStr.length == 5) {
+                    double num1 = Double.parseDouble(arrOfStr[0]);
+                    String op1 = arrOfStr[1];
+                    double num2 = Double.parseDouble(arrOfStr[2]);
+                    String op2 = arrOfStr[3];
+                    double num3 = Double.parseDouble(arrOfStr[4]);
+                    
+                    // 왼쪽부터 차례대로 계산
+                    double tempResult = calculate(num1, op1, num2);
+                    result = calculate(tempResult, op2, num3);
+                    
+                    System.out.println("결과: " + result);
+                } else {
+                    System.out.println("에러- 형식 x");
+                }
+                
+            } catch (NumberFormatException e) {
+                System.out.println("에러- 숫자가 아닌 값");
+            } catch (Exception e) {
+                System.out.println("에러- 오류");
+            }
+        }
+        scanner.close();
+    }
+    
+    public static double calculate(double n1, String op, double n2) {
+        if (op.equals("#")) {
+            op = "*";
+        }
+        
+        switch (op) {
+            case "+":
+                return n1 + n2;
+            case "-":
+                return n1 - n2;
+            case "*":
+                return n1 * n2;
+            case "/":
+                if (n2 == 0) {
+                    System.out.println("오류- 0 나누기");
+                    return 0;
+                }
+                return n1 / n2;
+            default:
+                System.out.println("지원하지 않는 연산자:" + op);
+                return 0;
+        }
+    }
+}
 ```
-그림
-</details>
+<img width="1619" height="955" alt="image" src="https://github.com/user-attachments/assets/9f751cd2-3587-4808-bdf0-daa09efb444c" />
