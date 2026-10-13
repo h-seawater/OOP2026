@@ -481,8 +481,95 @@ public class Main {
 
 
 
-### Homework13
+### Homework14
 ```Java
+package hello;
 
+import java.util.*;
+import java.lang.*;
+import java.io.*;
+
+public class Maths {
+    public static void main(String[] args) {
+        int array_count, max_value, bin_size, display_scale, hist_size;
+  if(args.length !=4)
+   return;
+  array_count = Integer.parseInt(args[0]);
+  max_value = Integer.parseInt(args[1]);
+  bin_size = Integer.parseInt(args[2]);
+  display_scale = Integer.parseInt(args[3]);
+  hist_size = max_value/bin_size;
+
+  int[] arr = new int[array_count];
+  int[] hist = new int[hist_size];
+  for (int i=0; i<array_count; i++) {
+   arr[i] = (int) (Math.random()*max_value);
+  }
+  for (int i=0; i<array_count; i++) {
+   System.out.print(arr[i] + " ");
+  }
+  System.out.println();
+
+  for (int i=0; i<array_count; i++) {
+   hist[arr[i]/bin_size]++;
+  }
+  for (int i=0; i<hist_size; i++) {
+   int start = i * bin_size;
+   int end = start + bin_size -1;
+   if (end > max_value-1) end = max_value -1;
+   System.out.printf("%3d~%-3d ", start, end);
+
+   int stars = hist[i] / display_scale;
+   for (int j = 0; j < stars; j++) {
+    System.out.print("#");
+   }
+   System.out.println();
+  }
+  System.out.println();
+
+        for (int i = 0; i < array_count; i++) {
+            arr[i] = (int) (Math.random() * 100) + 1;
+        }
+
+        for (int i = 0; i < array_count; i++) {
+            System.out.print(arr[i] + " ");
+        }
+        System.out.println();
+
+        double sum = 0;
+        for (int i = 0; i < array_count; i++) {
+            sum += arr[i];
+        }
+        double arithmetic = sum / array_count;
+
+        double prod = 1;
+        for (int i = 0; i < array_count; i++) {
+            prod *= arr[i];
+        }
+        double geometric = Math.pow(prod, 1.0 / array_count);
+
+        double invSum = 0;
+        for (int i = 0; i < array_count; i++) {
+            invSum += 1.0 / arr[i];
+        }
+        double harmonic = array_count / invSum;
+
+        int[] sorted = Arrays.copyOf(arr, array_count);
+        Arrays.sort(sorted);
+        double median;
+        if (array_count % 2 == 1) {
+            median = sorted[array_count / 2];
+        } else {
+            median = (sorted[array_count / 2 - 1] + sorted[array_count / 2]) / 2.0;
+        }
+
+        System.out.printf("arithmetic mean = %f\n", arithmetic);
+        System.out.printf("geometric mean = %f\n", geometric);
+        System.out.printf("harmonic mean = %f\n", harmonic);
+        System.out.printf("median = %f\n", median);
+
+    }
+}
 ```
-사진
+<img width="1438" height="916" alt="image" src="https://github.com/user-attachments/assets/a949ff4a-5c7f-4564-967f-e5b3a28749bd" />
+
