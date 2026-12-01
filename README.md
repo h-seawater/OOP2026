@@ -756,5 +756,490 @@ public class Frequency {
 
 ### Homework16
 ```Java
+package C2048;
 
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.*;
+
+public class C2048GUI extends JPanel {
+	static final int TILE = 106, GAP = 14, PAD = 24, HEADER = 150;
+	static final int BOARD = Game.SIZE * TILE + (Game.SIZE + 1) * GAP;
+	static final int W = BOARD + PAD * 2, H = HEADER + BOARD + PAD + 40;
+
+	static final Color BG = new Color(0xfaf8ef);
+	static final Color BOARD_BG = new Color(0xbbada0);
+	static final Color EMPTY = new Color(0xcdc1b4);
+	static final Color DARK_TEXT = new Color(0x776e65);
+	static final Color LIGHT_TEXT = new Color(0xf9f6f2);
+
+	static final int SLIDE_MS = 110, POP_MS = 140;
+
+	Game game = new Game();
+
+	long animStart = 0; 
+	boolean animating = false;
+	Timer timer;
+
+	long gainStart = 0;          
+	int gainValue = 0;
+
+	Rectangle newGameBtn, undoBtn, overlayBtn, overlayBtn2;
+
+	C2048GUI() {
+		setPreferredSize(new Dimension(W, H));
+		setBackground(BG);
+		setFocusable(true);
+
+		timer = new Timer(15, e -> {
+			long t = System.currentTimeMillis();
+			if (animating && t - animStart > SLIDE_MS + POP_MS) animating = false;
+			if (!animating && t - gainStart > 700) timer.stop();
+			repaint();
+		});
+
+		addKeyListener(new KeyAdapter() {
+			public void keyPressed(KeyEvent e) {
+				handleKey(e.getKeyCode());
+			}
+		});
+		addMouseListener(new MouseAdapter() {
+			public void mousePressed(MouseEvent e) {
+				handleClick(e.getPoint());
+			}
+		});
+	}
+
+
+	boolean overlayShown() {
+		return (game.won && !game.keepPlaying) || game.isGameOver();
+	}
+
+	void handleKey(int key) {
+		if (key == KeyEvent.VK_R || key == KeyEvent.VK_N) { newGame(); return; }
+		if (key == KeyEvent.VK_U || key == KeyEvent.VK_Z || key == KeyEvent.VK_BACK_SPACE) { undo(); return; }
+
+		if (overlayShown()) {
+			if (key == KeyEvent.VK_ENTER || key == KeyEvent.VK_SPACE) {
+				if (game.won && !game.keepPlaying) game.keepPlaying = true;
+				else newGame();
+				repaint();
+			}
+			return;
+		}
+
+		boolean moved;
+		switch (key) {
+			case KeyEvent.VK_LEFT:  case KeyEvent.VK_A: moved = game.left();  break;
+			case KeyEvent.VK_RIGHT: case KeyEvent.VK_D: moved = game.right(); break;
+			case KeyEvent.VK_UP:    case KeyEvent.VK_W: moved = game.up();    break;
+			case KeyEvent.VK_DOWN:  case KeyEvent.VK_S: moved = game.down();  break;
+			default: return;
+		}
+		if (moved) afterMove();
+	}
+
+	void handleClick(Point p) {
+		requestFocusInWindow();
+		if (newGameBtn != null && newGameBtn.contains(p)) newGame();
+		else if (undoBtn != null && undoBtn.contains(p)) undo();
+		else if (overlayShown() && overlayBtn != null && overlayBtn.contains(p)) {
+			if (game.won && !game.keepPlaying) game.keepPlaying = true;
+			else newGame();
+			repaint();
+		} else if (overlayShown() && overlayBtn2 != null && overlayBtn2.contains(p)) {
+			if (game.won && !game.keepPlaying) newGame();
+			else undo();
+		}
+	}
+
+	void afterMove() {
+		if (game.lastGain > 0) {
+			gainValue = game.lastGain;
+			gainStart = System.currentTimeMillis();
+		}
+		animStart = System.currentTimeMillis();
+		animating = true;
+		timer.start();
+		repaint();
+	}
+
+	void newGame() {
+		int best = game.bestScore;
+		game.init();
+		game.bestScore = best;
+		animating = false;
+		repaint();
+	}
+
+	void undo() {
+		if (game.undo()) {
+			animating = false;
+			repaint();
+		}
+	}
+
+
+	@Override
+	protected void paintComponent(Graphics g0) {
+		super.paintComponent(g0);
+		Graphics2D g = (Graphics2D) g0;
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+		drawHeader(g);
+		drawBoard(g);
+		if (overlayShown() && !animating) drawOverlay(g);
+
+		g.setColor(new Color(0xa09588));
+		g.setFont(new Font("SansSerif", Font.PLAIN, 13));
+		centerText(g, "방향키/WASD: 이동    U: 되돌리기    R: 새 게임", W / 2, H - 22);
+	}
+
+	void drawHeader(Graphics2D g) {
+		g.setColor(DARK_TEXT);
+		g.setFont(new Font("SansSerif", Font.BOLD, 64));
+		g.drawString("2048", PAD, PAD + 60);
+
+		g.setFont(new Font("SansSerif", Font.PLAIN, 14));
+		g.drawString("같은 숫자를 합쳐 2048을 만드세요!", PAD, PAD + 92);
+
+		int bw = 92, bh = 56, by = PAD;
+		int bestX = W - PAD - bw, scoreX = bestX - bw - 8;
+		drawScoreBox(g, "SCORE", game.score, scoreX, by, bw, bh);
+		drawScoreBox(g, "BEST", game.bestScore, bestX, by, bw, bh);
+
+		long dt = System.currentTimeMillis() - gainStart;
+		if (dt < 700 && gainValue > 0) {
+			float a = 1f - dt / 700f;
+			g.setColor(new Color(119, 110, 101, (int) (a * 230)));
+			g.setFont(new Font("SansSerif", Font.BOLD, 20));
+			centerText(g, "+" + gainValue, scoreX + bw / 2, (int) (by + 40 - dt / 700f * 40));
+		}
+
+		int btnY = by + bh + 12, btnW = 92, btnH = 36;
+		newGameBtn = new Rectangle(bestX, btnY, btnW, btnH);
+		undoBtn = new Rectangle(scoreX, btnY, btnW, btnH);
+		drawButton(g, "새 게임", newGameBtn, true);
+		drawButton(g, "되돌리기", undoBtn, game.canUndo);
+	}
+
+	void drawScoreBox(Graphics2D g, String label, int v, int x, int y, int w, int h) {
+		g.setColor(BOARD_BG);
+		g.fill(new RoundRectangle2D.Float(x, y, w, h, 8, 8));
+		g.setColor(new Color(0xeee4da));
+		g.setFont(new Font("SansSerif", Font.BOLD, 12));
+		centerText(g, label, x + w / 2, y + 20);
+		g.setColor(Color.WHITE);
+		g.setFont(new Font("SansSerif", Font.BOLD, v >= 100000 ? 17 : 22));
+		centerText(g, String.valueOf(v), x + w / 2, y + 46);
+	}
+
+	void drawButton(Graphics2D g, String text, Rectangle r, boolean enabled) {
+		g.setColor(enabled ? new Color(0x8f7a66) : new Color(0xc9bcae));
+		g.fill(new RoundRectangle2D.Float(r.x, r.y, r.width, r.height, 8, 8));
+		g.setColor(LIGHT_TEXT);
+		g.setFont(new Font("SansSerif", Font.BOLD, 14));
+		centerText(g, text, r.x + r.width / 2, r.y + r.height / 2 + 5);
+	}
+
+	int cellX(double col) { return (int) (PAD + GAP + col * (TILE + GAP)); }
+	int cellY(double row) { return (int) (HEADER + GAP + row * (TILE + GAP)); }
+
+	void drawBoard(Graphics2D g) {
+		g.setColor(BOARD_BG);
+		g.fill(new RoundRectangle2D.Float(PAD, HEADER, BOARD, BOARD, 12, 12));
+		for (int i = 0; i < Game.SIZE; i++)
+			for (int j = 0; j < Game.SIZE; j++) {
+				g.setColor(EMPTY);
+				g.fill(new RoundRectangle2D.Float(cellX(j), cellY(i), TILE, TILE, 8, 8));
+			}
+
+		long dt = System.currentTimeMillis() - animStart;
+
+		if (animating && dt < SLIDE_MS) {
+			double p = easeOut(dt / (double) SLIDE_MS);
+			for (int[] s : game.slides) {
+				double r = s[0] + (s[2] - s[0]) * p;
+				double c = s[1] + (s[3] - s[1]) * p;
+				drawTile(g, s[4], cellX(c), cellY(r), 1.0);
+			}
+			return;
+		}
+
+
+		double pp = animating ? Math.min(1.0, (dt - SLIDE_MS) / (double) POP_MS) : 1.0;
+		for (int i = 0; i < Game.SIZE; i++)
+			for (int j = 0; j < Game.SIZE; j++) {
+				int v = game.value[i][j];
+				if (v == 0) continue;
+				double scale = 1.0;
+				if (animating) {
+					if (i == game.spawnRow && j == game.spawnCol) scale = easeOut(pp);
+					else if (game.merged[i][j]) scale = 1.0 + 0.18 * Math.sin(pp * Math.PI);
+				}
+				drawTile(g, v, cellX(j), cellY(i), scale);
+			}
+	}
+
+	void drawTile(Graphics2D g, int v, int x, int y, double scale) {
+		if (scale <= 0.01) return;
+		int s = (int) (TILE * scale);
+		int ox = x + (TILE - s) / 2, oy = y + (TILE - s) / 2;
+		g.setColor(tileColor(v));
+		g.fill(new RoundRectangle2D.Float(ox, oy, s, s, 8, 8));
+
+		String text = String.valueOf(v);
+		int fs = text.length() <= 2 ? 52 : text.length() == 3 ? 44 : text.length() == 4 ? 36 : 28;
+		g.setFont(new Font("SansSerif", Font.BOLD, (int) (fs * scale)));
+		g.setColor(v <= 4 ? DARK_TEXT : LIGHT_TEXT);
+		FontMetrics fm = g.getFontMetrics();
+		g.drawString(text, ox + (s - fm.stringWidth(text)) / 2,
+				oy + (s - fm.getHeight()) / 2 + fm.getAscent());
+	}
+
+	Color tileColor(int v) {
+		switch (v) {
+			case 2:    return new Color(0xeee4da);
+			case 4:    return new Color(0xede0c8);
+			case 8:    return new Color(0xf2b179);
+			case 16:   return new Color(0xf59563);
+			case 32:   return new Color(0xf67c5f);
+			case 64:   return new Color(0xf65e3b);
+			case 128:  return new Color(0xedcf72);
+			case 256:  return new Color(0xedcc61);
+			case 512:  return new Color(0xedc850);
+			case 1024: return new Color(0xedc53f);
+			case 2048: return new Color(0xedc22e);
+			default:   return new Color(0x3c3a32);
+		}
+	}
+
+	void drawOverlay(Graphics2D g) {
+		boolean win = game.won && !game.keepPlaying;
+		g.setColor(win ? new Color(237, 194, 46, 150) : new Color(238, 228, 218, 190));
+		g.fill(new RoundRectangle2D.Float(PAD, HEADER, BOARD, BOARD, 12, 12));
+
+		int cx = PAD + BOARD / 2, cy = HEADER + BOARD / 2;
+		g.setColor(win ? LIGHT_TEXT : DARK_TEXT);
+		g.setFont(new Font("SansSerif", Font.BOLD, 54));
+		centerText(g, win ? "You Win!" : "Game Over", cx, cy - 30);
+		g.setFont(new Font("SansSerif", Font.BOLD, 18));
+		centerText(g, "점수 " + game.score + "   ·   최고 타일 " + game.maxTile(), cx, cy + 10);
+
+		int bw = 130, bh = 42, by = cy + 40;
+		overlayBtn = new Rectangle(cx - bw - 8, by, bw, bh);
+		overlayBtn2 = new Rectangle(cx + 8, by, bw, bh);
+		drawButton(g, win ? "계속하기" : "다시 하기", overlayBtn, true);
+		drawButton(g, win ? "새 게임" : "되돌리기", overlayBtn2, win || game.canUndo);
+	}
+
+	void centerText(Graphics2D g, String s, int cx, int baseline) {
+		g.drawString(s, cx - g.getFontMetrics().stringWidth(s) / 2, baseline);
+	}
+
+	double easeOut(double t) {
+		return 1 - Math.pow(1 - t, 3);
+	}
+
+	static class Game {
+		static final int SIZE = 4;
+		static final int GOAL = 2048;
+	
+		int value[][] = new int[SIZE][SIZE];
+		int score = 0;
+		int bestScore = 0;
+		int moves = 0;
+		int lastGain = 0;            
+		boolean won = false;
+		boolean keepPlaying = false;
+	
+
+		boolean merged[][] = new boolean[SIZE][SIZE];
+		int spawnRow = -1, spawnCol = -1;          
+		List<int[]> slides = new ArrayList<>();       
+	
+
+		int prevValue[][] = new int[SIZE][SIZE];
+		int prevScore = 0;
+		boolean canUndo = false;
+	
+		Game() {
+			init();
+		}
+	
+		void init() {
+			value = new int[SIZE][SIZE];
+			merged = new boolean[SIZE][SIZE];
+			slides.clear();
+			score = 0;
+			moves = 0;
+			lastGain = 0;
+			won = false;
+			keepPlaying = false;
+			canUndo = false;
+			addRandomTile();
+			addRandomTile();
+			spawnRow = spawnCol = -1;
+		}
+	
+		void addRandomTile() {
+			List<int[]> empty = new ArrayList<>();
+			for (int i = 0; i < SIZE; i++)
+				for (int j = 0; j < SIZE; j++)
+					if (value[i][j] == 0) empty.add(new int[] { i, j });
+			if (empty.isEmpty()) return;
+			int[] cell = empty.get((int) (Math.random() * empty.size()));
+			value[cell[0]][cell[1]] = Math.random() < 0.9 ? 2 : 4;
+			spawnRow = cell[0];
+			spawnCol = cell[1];
+		}
+	
+
+		int[] slide(int[] line, boolean[] mergedOut, int[] destOut) {
+			int[] result = new int[SIZE];
+			int pos = 0;
+			int last = 0;
+			for (int i = 0; i < SIZE; i++) {
+				destOut[i] = -1;
+				if (line[i] == 0) continue;
+				if (last == line[i]) {
+					result[pos - 1] = last * 2;
+					mergedOut[pos - 1] = true;
+					destOut[i] = pos - 1;
+					score += last * 2;
+					lastGain += last * 2;
+					if (last * 2 == GOAL) won = true;
+					last = 0;
+				} else {
+					destOut[i] = pos;
+					result[pos++] = line[i];
+					last = line[i];
+				}
+			}
+			return result;
+		}
+	
+		boolean move(int dir) {
+			int[][] before = copy(value);
+			int beforeScore = score;
+			merged = new boolean[SIZE][SIZE];
+			List<int[]> newSlides = new ArrayList<>();
+			lastGain = 0;
+	
+			for (int k = 0; k < SIZE; k++) {
+				int[] line = new int[SIZE];
+				for (int t = 0; t < SIZE; t++) {
+					int[] p = coord(dir, k, t);
+					line[t] = value[p[0]][p[1]];
+				}
+				boolean[] m = new boolean[SIZE];
+				int[] dest = new int[SIZE];
+				int[] moved = slide(line, m, dest);
+				for (int t = 0; t < SIZE; t++) {
+					int[] p = coord(dir, k, t);
+					value[p[0]][p[1]] = moved[t];
+					merged[p[0]][p[1]] = m[t];
+					if (dest[t] >= 0) {
+						int[] d = coord(dir, k, dest[t]);
+						newSlides.add(new int[] { p[0], p[1], d[0], d[1], line[t] });
+					}
+				}
+			}
+	
+			if (sameBoard(before, value)) {
+				merged = new boolean[SIZE][SIZE];
+				lastGain = 0;
+				return false;
+			}
+			slides = newSlides;
+			prevValue = before;
+			prevScore = beforeScore;
+			canUndo = true;
+			moves++;
+			update();
+			return true;
+		}
+	
+		int[] coord(int dir, int k, int t) {
+			switch (dir) {
+				case 0: return new int[] { k, t };
+				case 1: return new int[] { k, SIZE - 1 - t };
+				case 2: return new int[] { t, k };
+				default: return new int[] { SIZE - 1 - t, k };
+			}
+		}
+	
+		void update() {
+			addRandomTile();
+			if (score > bestScore) bestScore = score;
+		}
+	
+		boolean left()  { return move(0); }
+		boolean right() { return move(1); }
+		boolean up()    { return move(2); }
+		boolean down()  { return move(3); }
+	
+		boolean undo() {
+			if (!canUndo) return false;
+			value = prevValue;
+			score = prevScore;
+			moves--;
+			canUndo = false;
+			merged = new boolean[SIZE][SIZE];
+			slides.clear();
+			spawnRow = spawnCol = -1;
+			lastGain = 0;
+			return true;
+		}
+	
+		boolean isGameOver() {
+			for (int i = 0; i < SIZE; i++)
+				for (int j = 0; j < SIZE; j++) {
+					if (value[i][j] == 0) return false;
+					if (j < SIZE - 1 && value[i][j] == value[i][j + 1]) return false;
+					if (i < SIZE - 1 && value[i][j] == value[i + 1][j]) return false;
+				}
+			return true;
+		}
+	
+		int maxTile() {
+			int max = 0;
+			for (int[] row : value)
+				for (int v : row) max = Math.max(max, v);
+			return max;
+		}
+	
+		int[][] copy(int[][] src) {
+			int[][] dst = new int[SIZE][SIZE];
+			for (int i = 0; i < SIZE; i++) dst[i] = src[i].clone();
+			return dst;
+		}
+	
+		boolean sameBoard(int[][] a, int[][] b) {
+			for (int i = 0; i < SIZE; i++)
+				for (int j = 0; j < SIZE; j++)
+					if (a[i][j] != b[i][j]) return false;
+			return true;
+		}
+	}
+
+	public static void main(String[] args) {
+		SwingUtilities.invokeLater(() -> {
+			JFrame f = new JFrame("2048");
+			C2048GUI panel = new C2048GUI();
+			f.add(panel);
+			f.pack();
+			f.setResizable(false);
+			f.setLocationRelativeTo(null);
+			f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+			f.setVisible(true);
+			panel.requestFocusInWindow();
+		});
+	}
+}
 ```
+<img width="1170" height="778" alt="image" src="https://github.com/user-attachments/assets/b4860c07-52c2-433f-b293-e81c04f7b52b" />
