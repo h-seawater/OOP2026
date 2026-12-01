@@ -5,6 +5,8 @@
 2. [2주차 - 5~8](#homework5)
 3. [3주차 - 9~11](#homework9)
 4. [4주차 - 13~14](#homework13)
+5. [5주차 - 15](#homework15)
+6. [6주차 - 16](#homework16)
 
 ---
 
@@ -573,3 +575,186 @@ public class Maths {
 ```
 <img width="1438" height="916" alt="image" src="https://github.com/user-attachments/assets/a949ff4a-5c7f-4564-967f-e5b3a28749bd" />
 
+
+
+### Homework15
+```Java
+package OE;
+
+import java.util.random.*;
+
+
+class Numbers {
+	int num[];
+	
+	Numbers(int num[]) {
+		this.num = num;
+	}
+	
+	
+	double getTotal() {
+		double sum = 0;
+		for (int i = 0; i < num.length; i++) {
+			sum += num[i];
+		}
+		return sum;
+	}
+	
+	double getArithmaticMean() {
+		return getTotal()/num.length;
+	}
+	
+	
+	double getGeometricMean() {
+		int array_count = num.length, value_count = 0;
+		double log_total = 0;
+		
+		for(int i = 0; i < array_count; i++) {
+			if(num[i] != 0) {
+				log_total += Math.log(num[i]);
+				value_count += 1;
+			}
+		}
+		return Math.exp(log_total/value_count);
+	}
+	
+	
+	double getHarmonicMean() {
+		double har_total = 0;
+		int array_count = num.length, value_count  = 0;
+		
+		for(int i = 0; i < array_count; i++) {
+			if(num[i] != 0) {
+				har_total = har_total + (1.0 / num[i]);
+				value_count += 1;
+			}
+		}
+		return value_count / har_total;
+	}
+	
+	
+	double getCenter() {
+		int array_count = num.length, change = 0;
+		double center = 0;
+		
+		for (int i = 1; i < array_count; i++) {
+			if (num[i-1] > num[i]) {
+				change = num[i-1];
+				num[i-1] = num[i];
+				num[i] = change;
+				
+				i = 0;
+			}
+		} 
+		if(num.length % 2 == 0) {
+			center = (num[num.length / 2 - 1] + num[(num.length / 2)]) / 2.0;
+		} else {
+			center = num[num.length / 2];
+		}
+		return center;
+	}
+	
+	
+	void sorting() {
+		System.out.printf("\nsorting...\n");
+		
+		int change = 0;
+		
+		for (int i = 1; i < num.length; i++) {
+			if (num[i-1] > num[i]) {
+				change = num[i-1];
+				num[i-1] = num[i];
+				num[i] = change;
+				
+				i = 0;
+			}
+		}
+		
+		System.out.printf("100 : ");
+		
+		for (int i = 0; i < num.length; i++) {
+			System.out.printf("%d ", num[i]);
+		}
+		
+		System.out.printf("\n\n");
+	}
+	
+	
+	void drawHistogram(int start, int end, int binCount, int scale) {
+		int[] array_data = new int[end];
+		int[] array_Dosu = new int[(end + binCount - 1)/binCount];
+		
+		int range = ( end / binCount - 1 )/ binCount, index = 0, lastMax = 0;
+		
+		for (int i=0; i<array_data.length; i++) {
+			array_data[i] = (int)(Math.random()*end);
+			index = array_data[i] / binCount;
+			array_Dosu[index]++;
+		}
+		
+		for (int i = 0; i < (end + binCount - 1)/ binCount; i++) {
+			if (i == ( (end + binCount - 1) / binCount) - 1 ){
+				lastMax = end;
+			} else {
+				lastMax = binCount * (i+1) -1;
+			}
+			System.out.printf("%8d ~ %-10d", 0 + binCount * i, lastMax);
+			for (int j = 0; j < array_Dosu[i] / scale; j++) {
+				System.out.print("#");
+			}
+			System.out.println();
+		}
+	}
+	
+	
+	void display() {
+		System.out.printf("%3d :", num.length);		
+		
+		for(int i=0; i<num.length; i++) 
+			System.out.printf("%3d ", num[i]);
+			System.out.println();
+	}
+}
+
+
+public class Frequency {
+	public static void main(String[] args) {
+		// 변수와 배열 선언
+		int size = 100;
+		int data[] = new int [size];
+		
+		
+		// data[]에 랜덤값 100개 생성
+		for (int i = 0; i < size; i++) {
+			data[i] = (int)(Math.random()*100);
+		}
+		Numbers obj = new Numbers(data);
+		
+		obj.display();
+		
+		obj.sorting();
+		
+		System.out.printf("Arithmetic Mean : %5.2f\n\n", obj.getArithmaticMean()); 
+	
+		System.out.printf("Geometric Mean : %5.2f\n\n", obj.getGeometricMean());
+		
+		System.out.printf("Harmonic Mean : %5.2f\n\n", obj.getHarmonicMean());
+		
+		System.out.printf("Center Value : %5.2f\n\n", obj.getCenter());
+		
+		System.out.println();
+		
+		obj.drawHistogram(0,100,10, 1);
+
+		
+	}
+}
+```
+<img width="1482" height="917" alt="image" src="https://github.com/user-attachments/assets/b92d8b56-1621-42ce-8b3a-d8881a6aaae7" />
+
+
+
+### Homework16
+```Java
+
+```
